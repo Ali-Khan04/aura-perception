@@ -20,6 +20,12 @@ export default function ResultRow({ result }: { result: DetectionResult }) {
       {result.found && (
         <div className="mt-3 space-y-1 text-sm text-gray-500">
           <p>
+            Slot:{" "}
+            <span className="font-semibold text-gray-800">
+              {result.slot ?? "N/A"}
+            </span>
+          </p>
+          <p>
             Confidence:{" "}
             <span className="font-semibold text-green-700">
               {result.confidence !== null
@@ -28,7 +34,14 @@ export default function ResultRow({ result }: { result: DetectionResult }) {
             </span>
           </p>
           <p>Bounding box: {result.bbox?.join(", ") || "N/A"}</p>
+          {result.pick_status && <p>Pick: {result.pick_status}</p>}
         </div>
+      )}
+
+      {!result.found && result.reason && (
+        <p className="mt-3 text-sm text-gray-500">
+          Reason: {result.reason.replaceAll("_", " ")}
+        </p>
       )}
     </div>
   );

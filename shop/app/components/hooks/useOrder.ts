@@ -11,6 +11,7 @@ export function useOrder() {
   const [results, setResults] = useState<DetectionResult[]>([]);
   const [message, setMessage] = useState("");
   const [trackingError, setTrackingError] = useState("");
+  const [hasSnapshot, setHasSnapshot] = useState(false);
 
   const inProgress = status === "received" || status === "processing";
   useEffect(() => {
@@ -38,6 +39,7 @@ export function useOrder() {
 
         setStatus(data.status);
         setResults(data.results || []);
+        setHasSnapshot(Boolean(data.snapshot));
         setTrackingError("");
 
         if (data.status !== "completed" && data.status !== "failed") {
@@ -79,6 +81,7 @@ export function useOrder() {
       setOrderId("");
       setStatus(null);
       setResults([]);
+      setHasSnapshot(false);
 
       const response = await fetch("/api/orders", {
         method: "POST",
@@ -119,5 +122,6 @@ export function useOrder() {
     trackingError,
     inProgress,
     placeOrder,
+    hasSnapshot,
   };
 }

@@ -7,4 +7,7 @@ export type DetectionResult = {
   found: boolean;
   confidence: number | null;
   bbox: number[] | null;
+  slot?: string | null;
+  pick_status?: "completed" | "failed" | "skipped";
+  reason?: string | null;
 };

@@ -45,6 +45,7 @@ export default function Cart() {
           status={order.status}
           results={order.results}
           error={order.trackingError}
+          hasSnapshot={order.hasSnapshot}
         />
       )}
     </section>
