@@ -1,4 +1,22 @@
-Computer vision pipeline for the autonomous retail robot.
+# Retail Robot Vision Pipeline
+
+Computer vision pipeline for the autonomous retail robot: object detection and edge-deployment comparison of YOLOv8n, YOLO11n and YOLO26n on Pakistani grocery products.
+
+**Deployed detection model: YOLO26n.**
+
+The project compares:
+
+- Detection accuracy
+- Precision and recall
+- Validation performance
+- Held-out test performance
+- Negative/background rejection
+- Model complexity
+- Inference latency and FPS
+- PyTorch vs NCNN deployment performance
+- End-to-end pick success
+
+The final deployment target is a **Raspberry Pi 5 with 8 GB RAM**.
 
 ## Directory Structure
 
@@ -7,31 +25,86 @@ Computer vision pipeline for the autonomous retail robot.
 - `models/` - Base models and exported model formats (excluded from Git).
 - `scripts/` - Dataset preparation, training and evaluation scripts.
 - `evaluation/` - Training runs, evaluation results and test outputs (excluded from Git).
+- `images/` - Example detection outputs used in this README.
 
-## Environment
+---
 
-The Python virtual environment is maintained at the repository root.
+# Latest Three-Model Comparison
 
-Activate it from Git Bash:
+YOLOv8n, YOLO11n and YOLO26n (fine-tuned) were evaluated on the same set of **63 labelled images**. This set is separate from the 153-image and 253-image sets used in the earlier YOLOv8n/YOLO11n experiments below, so the scores are not directly comparable.
 
-````bash
-source .venv/Scripts/activate
+## Detection Results
 
-Object detection and edge-deployment comparison of YOLOv8n and YOLO11n for an autonomous retail robot.
+| Metric              | YOLOv8n    | YOLO11n | YOLO26n    |
+| ------------------- | ---------: | ------: | ---------: |
+| mAP@0.50            | **0.8967** |  0.7444 |     0.8848 |
+| mAP@0.50:0.95       | **0.5628** |  0.4364 |     0.5610 |
+| Precision           |     0.8598 |  0.8090 | **0.8942** |
+| Recall              |     0.8598 |  0.6729 | **0.8692** |
+| F1-score            |     0.8598 |  0.7347 | **0.8815** |
+| Inference time (ms) |     217.41 |  200.34 | **186.33** |
+| Inference FPS       |       4.60 |    4.99 |   **5.37** |
+| Peak memory (MB)    |     125.89 |  125.89 |     125.89 |
 
-The project evaluates both models using Pakistani grocery products and compares:
+## Per-Class Average Precision
 
-- Detection accuracy
-- Precision and recall
-- Validation performance
-- Held-out test performance
-- Negative/background rejection
-- Model complexity
-- Raspberry Pi 5 inference latency
-- Raspberry Pi 5 FPS
-- PyTorch vs NCNN deployment performance
+| Model   | Class  |  AP@0.50 | AP@0.50:0.95 |
+| ------- | ------ | -------: | -----------: |
+| YOLOv8n | Candi  |   0.8531 |       0.5229 |
+| YOLOv8n | Prince |   0.9128 |       0.5186 |
+| YOLOv8n | Sooper |   0.9241 |       0.6468 |
+| YOLO11n | Candi  |   0.5207 |       0.3071 |
+| YOLO11n | Prince |   0.8375 |       0.4410 |
+| YOLO11n | Sooper |   0.8749 |       0.5612 |
+| YOLO26n | Candi  |   0.7994 |       0.5277 |
+| YOLO26n | Prince |   0.9470 |       0.5374 |
+| YOLO26n | Sooper |   0.9079 |       0.6180 |
 
-The final deployment target is a **Raspberry Pi 5 with 8 GB RAM**.
+## Image-Level Results
+
+Whether each model correctly decides if a product is present in an image (63 images x 3 classes).
+
+| Model   |   Accuracy | TP | TN | FP | FN | Avg. processing per image |
+| ------- | ---------: | -: | -: | -: | -: | ------------------------: |
+| YOLOv8n |     92.06% | 96 | 78 |  4 | 11 |                 297.29 ms |
+| YOLO11n |     80.42% | 77 | 75 |  7 | 30 |                 311.93 ms |
+| YOLO26n | **93.65%** | 99 | 78 |  4 |  8 |                 348.81 ms |
+
+| Model   | Class  | Accuracy | Precision |  Recall |
+| ------- | ------ | -------: | --------: | ------: |
+| YOLOv8n | Candi  |   93.65% |    96.00% |  88.89% |
+| YOLOv8n | Prince |   90.48% |    93.33% |  93.33% |
+| YOLOv8n | Sooper |   92.06% |   100.00% |  85.71% |
+| YOLO11n | Candi  |   76.19% |    92.86% |  48.15% |
+| YOLO11n | Prince |   77.78% |   100.00% |  68.89% |
+| YOLO11n | Sooper |   87.30% |    84.62% |  94.29% |
+| YOLO26n | Candi  |   95.24% |    96.15% |  92.59% |
+| YOLO26n | Prince |   90.48% |    97.56% |  88.89% |
+| YOLO26n | Sooper |   95.24% |    94.44% |  97.14% |
+
+## Example Detections
+
+Green boxes are ground truth and red boxes are predictions. These are single examples on different images, not a like-for-like comparison.
+
+| YOLOv8n | YOLO11n | YOLO26n |
+| :-----: | :-----: | :-----: |
+| <img src="images/yolov8n_example.png" width="260" alt="YOLOv8n example"> | <img src="images/yolo11n_example.png" width="260" alt="YOLO11n example"> | <img src="images/yolo26n_example.png" width="260" alt="YOLO26n example"> |
+| One merged box over two packets, Sooper missed | All three detected | All three detected |
+
+## Model Selection
+
+YOLOv8n has a slightly higher mAP, but YOLO26n has the highest image-level accuracy, the best precision, recall and F1-score, the fewest false negatives and the lowest inference time. Its average processing time per image was the highest of the three. False negatives matter most here, because a missed detection means the requested product is not picked.
+
+## Pick-and-Place Results (physical 6-DOF arm)
+
+The arm picks from predefined shelf slots.
+
+| Test                             | Success |
+| -------------------------------- | ------: |
+| Arm execution (product detected) |   10/10 |
+| End-to-end (including detection) |    8/10 |
+
+The misses happened when arm movement disturbed the camera view and the product was not detected. Keeping the camera steady during arm motion is the proposed fix.
 
 ---
 
@@ -41,9 +114,11 @@ Python 3.12+ is recommended.
 
 ### 1. Create a Virtual Environment
 
+The virtual environment is maintained at the repository root.
+
 ```bash
 python -m venv .venv
-````
+```
 
 Activate the environment.
 
@@ -106,17 +181,7 @@ CUDA: True
 GPU: NVIDIA GeForce RTX 4060
 ```
 
-Training can then use:
-
-```text
-device=0
-```
-
-For CPU-only systems use:
-
-```text
-device=cpu
-```
+Training can then use `device=0`. For CPU-only systems use `device=cpu`.
 
 Example GPU training:
 
@@ -208,7 +273,7 @@ The exact same train, validation, and test splits were used for YOLOv8n and YOLO
 
 ---
 
-# Training Configuration
+# Training Configuration (YOLOv8n and YOLO11n)
 
 Both models were trained using identical settings.
 
@@ -222,228 +287,75 @@ Both models were trained using identical settings.
 | Task        | Object Detection        |
 | Framework   | Ultralytics             |
 
-Initial models:
-
-- YOLOv8n
-- YOLO11n
-
-Both experiments started from the official pretrained model weights.
-
-This means the models were **fine-tuned using transfer learning**, rather than trained completely from scratch.
+Both experiments started from the official pretrained model weights, so the models were **fine-tuned using transfer learning** rather than trained from scratch.
 
 ---
 
 # Accuracy, Validation and Testing
 
-These terms represent different parts of the machine-learning evaluation process.
-
 ## Training
 
-Training is where the model learns.
-
-The model updates its internal weights using the:
-
-```text
-1,139 training images
-```
-
----
+Training is where the model learns. It updates its internal weights using the **1,139 training images**.
 
 ## Validation
 
-Validation evaluates the model while training is taking place.
-
-The validation images are **not used to update model weights**.
-
-They are used to:
+Validation evaluates the model while training is taking place. The **334 validation images** are not used to update model weights. They are used to:
 
 - monitor generalization
 - evaluate performance after epochs
 - compare checkpoints
 - select the best model
 
-The validation set contained:
-
-```text
-334 images
-```
-
-Ultralytics automatically performs validation during training.
-
-The best-performing checkpoint is saved as:
-
-```text
-best.pt
-```
-
----
+Ultralytics automatically performs validation during training and saves the best checkpoint as `best.pt`.
 
 ## Testing
 
-Testing is the final evaluation performed after training has finished.
-
-The test images are held out from training and are used to measure final model performance.
-
-The original test set contained:
-
-```text
-153 images
-```
+Testing is the final evaluation performed after training. The original held-out test set contained **153 images**.
 
 ---
 
 # Detection Metrics
 
-Object detection does not normally use a single classification-style accuracy value.
-
-Instead, the main metrics are:
-
-- Precision
-- Recall
-- mAP@0.50
-- mAP@0.50:0.95
-
-All values range approximately from:
-
-```text
-0.0 to 1.0
-```
-
-and can be converted to percentages.
-
-For example:
-
-```text
-0.998 = 99.8%
-```
-
----
+Object detection does not normally use a single classification-style accuracy value. The main metrics are Precision, Recall, mAP@0.50 and mAP@0.50:0.95. All range from 0.0 to 1.0 and can be read as percentages (0.998 = 99.8%).
 
 ## Precision
 
-Precision measures how often a detection made by the model is correct.
-
-High precision means the model produces few false detections.
-
-Example:
-
-```text
-Precision = 0.998
-```
-
-corresponds to approximately:
-
-```text
-99.8%
-```
-
----
+Precision measures how often a detection made by the model is correct. High precision means few false detections.
 
 ## Recall
 
-Recall measures how many actual target objects present in the dataset were successfully detected.
-
-Example:
-
-```text
-Recall = 1.000
-```
-
-corresponds to:
-
-```text
-100%
-```
-
----
+Recall measures how many actual target objects in the dataset were successfully detected.
 
 ## mAP@0.50
 
-mAP@0.50 evaluates object detection using an Intersection over Union threshold of 0.50.
-
-It measures both:
-
-- correct object classification
-- correct bounding-box localization
-
-A prediction is considered sufficiently localized when its overlap with the ground-truth box reaches the required IoU threshold.
-
----
+mAP@0.50 evaluates object detection using an Intersection over Union threshold of 0.50. It measures both correct classification and correct bounding-box localization.
 
 ## mAP@0.50:0.95
 
-mAP@0.50:0.95 is a stricter metric.
-
-Performance is evaluated across multiple IoU thresholds:
-
-```text
-0.50
-0.55
-0.60
-0.65
-0.70
-0.75
-0.80
-0.85
-0.90
-0.95
-```
-
-The results are averaged.
-
-For this project, **mAP@0.50:0.95 is treated as the primary overall detection-performance metric**.
+A stricter metric that averages performance across IoU thresholds from 0.50 to 0.95 in steps of 0.05. It is treated as the **primary overall detection-performance metric** in this project.
 
 ---
 
 # Initial Validation Results
 
-## YOLOv8n
-
-| Metric        | Result |
-| ------------- | -----: |
-| Precision     |  0.999 |
-| Recall        |  1.000 |
-| mAP@0.50      |  0.995 |
-| mAP@0.50:0.95 |  0.898 |
+| Metric        | YOLOv8n | YOLO11n |
+| ------------- | ------: | ------: |
+| Precision     |   0.999 |   0.999 |
+| Recall        |   1.000 |   1.000 |
+| mAP@0.50      |   0.995 |   0.995 |
+| mAP@0.50:0.95 |   0.898 |   0.895 |
 
 Per-class mAP@0.50:0.95:
 
-| Class  | Result |
-| ------ | -----: |
-| Candi  |  0.903 |
-| Prince |  0.851 |
-| Sooper |  0.939 |
+| Class  | YOLOv8n | YOLO11n |
+| ------ | ------: | ------: |
+| Candi  |   0.903 |   0.896 |
+| Prince |   0.851 |   0.858 |
+| Sooper |   0.939 |   0.932 |
 
 ---
 
-## YOLO11n
-
-| Metric        | Result |
-| ------------- | -----: |
-| Precision     |  0.999 |
-| Recall        |  1.000 |
-| mAP@0.50      |  0.995 |
-| mAP@0.50:0.95 |  0.895 |
-
-Per-class mAP@0.50:0.95:
-
-| Class  | Result |
-| ------ | -----: |
-| Candi  |  0.896 |
-| Prince |  0.858 |
-| Sooper |  0.932 |
-
----
-
-# Initial Held-Out Test Results
-
-The original held-out test set contained:
-
-```text
-153 images
-```
-
-## Overall Results
+# Initial Held-Out Test Results (153 images)
 
 | Metric        |   YOLOv8n | YOLO11n |
 | ------------- | --------: | ------: |
@@ -452,7 +364,7 @@ The original held-out test set contained:
 | mAP@0.50      |     0.995 |   0.995 |
 | mAP@0.50:0.95 | **0.899** |   0.890 |
 
-## Per-Class mAP@0.50:0.95
+Per-class mAP@0.50:0.95:
 
 | Class  |   YOLOv8n | YOLO11n |
 | ------ | --------: | ------: |
@@ -471,8 +383,6 @@ YOLOv8n achieved slightly higher initial test accuracy.
 | Parameters | 3,006,233 | **2,582,737** |
 | GFLOPs     |       8.1 |       **6.4** |
 
-YOLO11n is smaller in both parameter count and computational complexity.
-
 ---
 
 # Initial Raspberry Pi 5 PyTorch Benchmark
@@ -486,13 +396,9 @@ Both original `.pt` models were benchmarked on the same 153 images.
 | End-to-End FPS    |      **1.84** |      1.76 |
 | Total Time        |   **83.16 s** |   86.89 s |
 
-Native PyTorch inference was relatively slow on the Raspberry Pi CPU.
-
 ---
 
 # Initial Raspberry Pi 5 NCNN Benchmark
-
-Both models were exported to NCNN.
 
 | Metric           | YOLOv8n NCNN |  YOLO11n NCNN |
 | ---------------- | -----------: | ------------: |
@@ -510,106 +416,23 @@ NCNN produced a major performance improvement over native PyTorch inference.
 
 # Negative / Background Sample Experiment
 
-Live-camera testing revealed occasional false-positive detections on non-target objects.
+Live-camera testing revealed occasional false-positive detections on non-target objects, such as people, faces, hands, doors, windows, unrelated grocery items and other objects in the environment. These commonly appeared at significantly lower confidence than genuine biscuit detections.
 
-Examples included:
-
-- people
-- faces
-- hands
-- doors
-- windows
-- unrelated grocery items
-- other objects in the environment
-
-These false positives commonly appeared at significantly lower confidence than genuine biscuit detections.
-
-The original filtered dataset contained substantial background information inside product images, but very few images where **none of the target classes were present**.
-
-To improve background rejection, explicit negative samples were added.
-
----
+The original filtered dataset had substantial background inside product images, but very few images where **none of the target classes were present**. Explicit negative samples were added, each with an **empty YOLO label file**.
 
 ## Negative Grocery Samples
 
-The original 25-class grocery dataset was reused.
-
-Images containing none of the three target classes were selected.
-
-Target classes excluded from negative selection:
-
-```text
-Candi
-Prince
-Sooper
-```
-
-A total of:
-
-```text
-300 non-target grocery images
-```
-
-were added.
-
-Each negative image was assigned an **empty YOLO label file**, indicating that none of the target objects were present.
-
-These images included other grocery categories such as:
-
-- drinks
-- chips
-- tea
-- soap
-- shampoo
-- toothpaste
-- other non-target products
-
----
+**300 non-target grocery images** from the original 25-class dataset, containing none of Candi, Prince or Sooper: drinks, chips, tea, soap, shampoo, toothpaste and other products.
 
 ## Person and Retail Background Samples
 
-An additional:
+**87 person / retail-background images** containing people, faces, hands, doors, windows, retail environments, shelves and non-target packaged products.
 
-```text
-87 person / retail-background images
-```
-
-were added.
-
-These included examples containing:
-
-- people
-- faces
-- hands
-- doors
-- windows
-- retail environments
-- shelves
-- non-target packaged products
-
-These images also used empty YOLO labels.
-
-The objective was not to detect people.
-
-Instead, the desired model behavior was:
-
-```text
-Candi  -> detect
-Prince -> detect
-Sooper -> detect
-
-Person -> background
-Face   -> background
-Hand   -> background
-Other groceries -> background
-Random objects  -> background
-```
+The objective was not to detect people, but to treat everything other than the three target products as background.
 
 ---
 
 # Negative-Enhanced Training Dataset
-
-The new training set contained:
 
 | Category                                |    Images |
 | --------------------------------------- | --------: |
@@ -618,28 +441,11 @@ The new training set contained:
 | Person/background negatives             |        87 |
 | **Total training images**               | **1,526** |
 
-The original validation and test sets were retained.
-
-Both YOLOv8n and YOLO11n were retrained starting from their original pretrained weights.
-
-This produced:
-
-```text
-yolov8n_negatives
-yolo11n_negatives
-```
-
-The previous trained models were preserved as experimental baselines.
+The original validation and test sets were retained. YOLOv8n and YOLO11n were retrained from their original pretrained weights, producing `yolov8n_negatives` and `yolo11n_negatives`. The previous models were preserved as baselines.
 
 ---
 
-# Final Mixed Evaluation Dataset
-
-The original test set contained target products but no dedicated background-only images.
-
-A new mixed evaluation dataset was therefore created.
-
-It contained:
+# Mixed Evaluation Dataset
 
 | Type                              |  Images |
 | --------------------------------- | ------: |
@@ -647,26 +453,11 @@ It contained:
 | Unseen negative/background images |     100 |
 | **Total**                         | **253** |
 
-The 100 negative images were selected from the original Roboflow test split and contained none of:
-
-```text
-Candi
-Prince
-Sooper
-```
-
-Their label files were empty.
-
-This allows the evaluation to measure both:
-
-1. whether the models correctly detect the target products
-2. whether the models correctly ignore non-target objects
+The 100 negative images came from the original Roboflow test split, contained none of the three products and had empty label files. This measures both whether the models detect the target products and whether they ignore non-target objects.
 
 ---
 
-# Final Mixed Evaluation Results
-
-## Overall Comparison
+# Mixed Evaluation Results
 
 | Metric        | YOLOv8n + Negatives | YOLO11n + Negatives |
 | ------------- | ------------------: | ------------------: |
@@ -675,11 +466,7 @@ This allows the evaluation to measure both:
 | mAP@0.50      |               0.995 |               0.995 |
 | mAP@0.50:0.95 |           **0.892** |           **0.892** |
 
-Both models achieved essentially identical overall detection performance on the final mixed evaluation set.
-
----
-
-## Per-Class mAP@0.50:0.95
+Per-class mAP@0.50:0.95:
 
 | Class  |   YOLOv8n |   YOLO11n |
 | ------ | --------: | --------: |
@@ -687,35 +474,17 @@ Both models achieved essentially identical overall detection performance on the 
 | Prince |     0.845 | **0.848** |
 | Sooper |     0.945 | **0.950** |
 
-YOLOv8n performed slightly better on Candi.
-
-YOLO11n performed slightly better on Prince and Sooper.
-
-Overall performance remained effectively tied.
+Overall performance was effectively tied.
 
 ---
 
 # Effect of Negative Samples
 
-Qualitative live-camera testing showed a substantial reduction in false-positive detections after negative/background samples were introduced.
-
-The models became better at ignoring:
-
-- faces
-- hands
-- people
-- unrelated objects
-- non-target groceries
-
-while retaining strong detection confidence for genuine target products.
-
-The negative-sample experiment therefore improved the practical behavior of the detector without significantly reducing its target-product detection performance.
+Qualitative live-camera testing showed a substantial reduction in false positives on faces, hands, people, unrelated objects and non-target groceries, while retaining strong confidence on the target products.
 
 ---
 
-# Final Raspberry Pi 5 PyTorch Benchmark
-
-The negative-trained models were benchmarked again using the same 153 test images.
+# Raspberry Pi 5 PyTorch Benchmark (negative-trained models, 153 images)
 
 | Metric           | YOLOv8n PyTorch | YOLO11n PyTorch |
 | ---------------- | --------------: | --------------: |
@@ -727,13 +496,9 @@ The negative-trained models were benchmarked again using the same 153 test image
 | End-to-End FPS   |        **1.79** |            1.73 |
 | Total Time       |     **85.52 s** |         88.23 s |
 
-Native PyTorch inference remained too slow for ideal real-time edge deployment.
-
 ---
 
-# Final Raspberry Pi 5 NCNN Benchmark
-
-The negative-trained models were exported to NCNN and benchmarked again.
+# Raspberry Pi 5 NCNN Benchmark (negative-trained models)
 
 | Metric           | YOLOv8n NCNN |  YOLO11n NCNN |
 | ---------------- | -----------: | ------------: |
@@ -745,57 +510,13 @@ The negative-trained models were exported to NCNN and benchmarked again.
 | End-to-End FPS   |         5.84 |      **6.03** |
 | Total Time       |      26.18 s |   **25.36 s** |
 
-The final NCNN models achieved very similar Raspberry Pi performance.
-
-YOLO11n retained a small speed advantage.
-
----
-
-# PyTorch vs NCNN
-
-## YOLOv8n
-
-| Backend |     Inference | Inference FPS |
-| ------- | ------------: | ------------: |
-| PyTorch |     546.67 ms |          1.83 |
-| NCNN    | **160.02 ms** |      **6.25** |
-
-## YOLO11n
-
-| Backend |     Inference | Inference FPS |
-| ------- | ------------: | ------------: |
-| PyTorch |     564.61 ms |          1.77 |
-| NCNN    | **154.66 ms** |      **6.47** |
-
-NCNN substantially improved Raspberry Pi inference performance for both models.
-
----
-
-# Final Engineering Comparison
-
-| Category                 |   YOLOv8n |       YOLO11n |
-| ------------------------ | --------: | ------------: |
-| Precision                |     99.8% |         99.8% |
-| Recall                   |      100% |          100% |
-| mAP@0.50                 |     99.5% |         99.5% |
-| mAP@0.50:0.95            | **89.2%** |     **89.2%** |
-| Parameters               |    3.01 M |    **2.58 M** |
-| GFLOPs                   |       8.1 |       **6.4** |
-| Pi 5 NCNN Inference      | 160.02 ms | **154.66 ms** |
-| Pi 5 NCNN Inference FPS  |      6.25 |      **6.47** |
-| Pi 5 NCNN End-to-End FPS |      5.84 |      **6.03** |
-
-The two models currently provide essentially equal quantitative detection accuracy.
-
-YOLO11n is computationally smaller and slightly faster under the final NCNN benchmark.
-
-YOLOv8n showed strong practical live-camera behavior during qualitative testing.
+NCNN substantially improved Raspberry Pi inference performance over PyTorch for both models.
 
 ---
 
 # Live Camera Inference
 
-Example YOLOv8n NCNN command on Raspberry Pi:
+YOLOv8n NCNN on Raspberry Pi:
 
 ```bash
 yolo detect predict \
@@ -817,13 +538,7 @@ conf=0.25 \
 show=True
 ```
 
-If the USB camera is not index `0`, use:
-
-```text
-source=1
-```
-
-or the appropriate camera index.
+If the USB camera is not index `0`, use `source=1` or the appropriate camera index.
 
 ---
 
@@ -851,62 +566,27 @@ imgsz=640
 
 # Evaluation Summary
 
-| Evaluation Requirement         | Status    |
-| ------------------------------ | --------- |
-| Model training                 | Completed |
-| Validation                     | Completed |
-| Held-out testing               | Completed |
-| Precision measurement          | Completed |
-| Recall measurement             | Completed |
-| mAP@0.50                       | Completed |
-| mAP@0.50:0.95                  | Completed |
-| Per-class evaluation           | Completed |
-| Background/negative evaluation | Completed |
-| Live-camera inference          | Completed |
-| Raspberry Pi 5 deployment      | Completed |
-| PyTorch benchmark              | Completed |
-| NCNN benchmark                 | Completed |
-| YOLOv8n vs YOLO11n comparison  | Completed |
+| Evaluation Requirement              | Status    |
+| ----------------------------------- | --------- |
+| Model training                      | Completed |
+| Validation                          | Completed |
+| Held-out testing                    | Completed |
+| Precision and recall measurement    | Completed |
+| mAP@0.50 and mAP@0.50:0.95          | Completed |
+| Per-class evaluation                | Completed |
+| Background/negative evaluation      | Completed |
+| Live-camera inference               | Completed |
+| Raspberry Pi 5 deployment           | Completed |
+| PyTorch and NCNN benchmarks         | Completed |
+| YOLOv8n vs YOLO11n vs YOLO26n       | Completed |
+| Physical pick-and-place test        | Completed |
 
 ---
 
 # Engineering Conclusion
 
-Both YOLOv8n and YOLO11n successfully learned the three target Pakistani grocery products.
+All three nano models were compared on the three Pakistani grocery products. On the 63-image comparison set, **YOLO26n** reached 93.65% image-level accuracy, 0.8942 precision, 0.8692 recall and 0.8848 mAP@0.50, and is the deployed detection model. YOLOv8n was marginally ahead on mAP, and YOLO11n was clearly weaker on this set.
 
-The final mixed evaluation included:
+Earlier experiments showed that adding negative samples improved live-camera rejection of non-target objects, and that NCNN significantly outperformed native PyTorch inference on the Raspberry Pi 5.
 
-```text
-153 target-product images
-100 negative/background images
-253 total images
-```
-
-Both negative-trained models achieved:
-
-```text
-Precision        = 99.8%
-Recall           = 100%
-mAP@0.50         = 99.5%
-mAP@0.50:0.95    = 89.2%
-```
-
-The explicit addition of negative grocery and person/background samples substantially improved live-camera rejection of non-target objects.
-
-On the Raspberry Pi 5, NCNN significantly outperformed native PyTorch inference.
-
-Final NCNN performance:
-
-```text
-YOLOv8n:
-6.25 inference FPS
-5.84 end-to-end FPS
-
-YOLO11n:
-6.47 inference FPS
-6.03 end-to-end FPS
-```
-
-YOLO11n provides the smaller architecture and slightly higher Raspberry Pi inference throughput, while YOLOv8n demonstrated strong practical detection behavior during live-camera testing.
-
-The final deployment decision can therefore be based on the required trade-off between practical detection robustness and computational efficiency.
+With the physical arm, end-to-end picking succeeded in 8 of 10 trials.
